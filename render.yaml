@@ -1,0 +1,21 @@
+# Render Blueprint — deploys Al-Furqon as a live web service
+# with the Quran Foundation proxy backend included.
+#
+# Deploy: dashboard.render.com → New + → Blueprint → pick this repo.
+# You will be asked for QF_CLIENT_ID and QF_CLIENT_SECRET — use the
+# same credentials as your local .env (they stay server-side).
+
+services:
+  - type: web
+    name: al-furqon
+    runtime: node
+    plan: free
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: QF_ENV
+        value: prelive
+      - key: QF_CLIENT_ID
+        sync: false
+      - key: QF_CLIENT_SECRET
+        sync: false
