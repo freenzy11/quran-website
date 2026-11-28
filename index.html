@@ -87,12 +87,84 @@
       </div>
     </section>
 
-    <!-- Daily ayah -->
-    <section class="daily-ayah container" aria-labelledby="daily-ayah-title">
-      <h2 class="section-label" id="daily-ayah-title">Daily ayah</h2>
-      <div id="daily-ayah-body">
-        <!-- Rendered by js/app.js from js/daily-ayah.js -->
+    <!-- Progress overview: tiles, week chart, milestones -->
+    <section class="progress-overview container" aria-labelledby="progress-title">
+      <div class="section-head-row">
+        <h2 class="section-label" id="progress-title">Your progress</h2>
+        <a class="section-link" href="pages/statistics.html">Statistics<span class="section-link-arrow" aria-hidden="true">→</span></a>
       </div>
+      <div class="progress-tiles" id="progress-tiles">
+        <!-- Rendered by js/app.js from the Store -->
+      </div>
+      <div class="progress-extra">
+        <div class="week-block">
+          <h3 class="progress-sub">Last 7 days</h3>
+          <div class="week-chart" id="week-chart" role="img" aria-label="Ayahs viewed over the last seven days">
+            <!-- Rendered by js/app.js from the reading log -->
+          </div>
+        </div>
+        <div class="milestone-block">
+          <h3 class="progress-sub">Milestones</h3>
+          <ul class="milestone-list" id="milestone-list">
+            <!-- Rendered by js/app.js -->
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Goals: Hifz and Khatm -->
+    <section class="goals container" aria-labelledby="goals-title">
+      <div class="section-head-row">
+        <h2 class="section-label" id="goals-title">Goals</h2>
+        <p class="goals-note">Hifz · Khatm</p>
+      </div>
+      <p class="goals-lede">Set a goal for each path — a limited number of days with a deadline, or open-ended with a daily pace. Every ring below fills from the same honest data tracked in the reader and Statistics.</p>
+      <div id="goals-body">
+        <!-- Rendered by js/app.js from the Store goal records -->
+      </div>
+    </section>
+
+    <!-- Explore: pathways into the site -->
+    <section class="pathways container" aria-labelledby="pathways-title">
+      <h2 class="section-label" id="pathways-title">Explore</h2>
+      <ul class="pathway-list">
+        <li>
+          <a class="pathway" href="pages/quran.html?mode=read">
+            <span class="pathway-num" aria-hidden="true">01</span>
+            <span class="pathway-body">
+              <span class="pathway-title">Read the Qur’an</span>
+              <span class="pathway-desc">Open the mushaf where you left off — mark khatm pages as you go.</span>
+            </span>
+            <svg class="pathway-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </li>
+        <li>
+          <a class="pathway" href="pages/quran.html?mode=memorize">
+            <span class="pathway-num" aria-hidden="true">02</span>
+            <span class="pathway-body">
+              <span class="pathway-title">Memorize (Hifz)</span>
+              <span class="pathway-desc">Save ayahs as learning, memorized or needs-revision, and revisit them.</span>
+            </span>
+            <svg class="pathway-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </li>
+        <li>
+          <a class="pathway" href="pages/statistics.html">
+            <span class="pathway-num" aria-hidden="true">03</span>
+            <span class="pathway-body">
+              <span class="pathway-title">Statistics</span>
+              <span class="pathway-desc">Day-by-day activity, memorized surahs and the khatm log.</span>
+            </span>
+            <svg class="pathway-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </li>
+      </ul>
     </section>
 
     <!-- Bookmarks -->
@@ -101,43 +173,14 @@
       <ul class="bookmark-list" id="bookmarks-body"></ul>
     </section>
 
-    <!-- Goals: memorization, khatm, reading -->
-    <section class="goals container" aria-labelledby="goals-title">
+    <!-- Daily ayah — closing section -->
+    <section class="daily-ayah container" aria-labelledby="daily-ayah-title">
       <div class="section-head-row">
-        <h2 class="section-label" id="goals-title">Goals</h2>
-        <p class="goals-note">Choose a deadline — or none at all</p>
+        <h2 class="section-label" id="daily-ayah-title">Daily ayah</h2>
+        <span class="daily-ayah-date" id="daily-ayah-date"></span>
       </div>
-      <p class="goals-lede">Set a goal for each path: a limited number of days with a deadline, or open-ended without one. Progress on this page is the same honest data tracked in the Quran reader and Statistics.</p>
-      <div id="goals-body">
-        <!-- Rendered by js/app.js from the Store goal records -->
-      </div>
-    </section>
-
-    <!-- Progress overview -->
-    <section class="progress-overview container" aria-labelledby="progress-title">
-      <div class="section-head-row">
-        <h2 class="section-label" id="progress-title">Your progress</h2>
-        <a class="section-link" href="pages/statistics.html">Statistics<span class="section-link-arrow" aria-hidden="true">→</span></a>
-      </div>
-      <div class="progress-grid">
-        <div class="progress-block">
-          <span class="progress-num" id="stat-memorized">0</span>
-          <span class="progress-label">Ayahs memorized</span>
-          <div class="progress-bar" role="img" aria-label="Memorization progress bar"><span class="progress-fill" id="bar-memorized"></span></div>
-          <span class="progress-hint" id="hint-memorized">of 6,236 ayahs</span>
-        </div>
-        <div class="progress-block" id="khatm-block" hidden>
-          <span class="progress-num" id="stat-khatm">—</span>
-          <span class="progress-label">Khatm</span>
-          <div class="progress-bar" role="img" aria-label="Khatm progress bar"><span class="progress-fill" id="bar-khatm"></span></div>
-          <span class="progress-hint" id="hint-khatm"></span>
-        </div>
-        <div class="progress-block">
-          <span class="progress-num" id="stat-today">—</span>
-          <span class="progress-label">Today’s goal</span>
-          <div class="progress-bar" role="img" aria-label="Daily goal progress bar"><span class="progress-fill" id="bar-today"></span></div>
-          <span class="progress-hint" id="hint-today">Set a daily goal in Settings</span>
-        </div>
+      <div id="daily-ayah-body">
+        <!-- Rendered by js/app.js from js/daily-ayah.js -->
       </div>
     </section>
 
