@@ -25,7 +25,7 @@ const Store = (() => {
     BOOKMARKS:  "bookmarks",          // { "2:255": "2026-11-25T10:00:00Z" } (surah:ayah -> date)
     SURAH_VIEWED:"surahs-viewed",     // { "36": [1, 2, 3] }  (surah -> ayah numbers viewed)
     PREFS:      "preferences",        // { reciter, translation, dailyGoalAyahs, ... }
-    GOALS:      "homepage-goals"      // { memorization: {...}, reading: {...} } (optional per-type goal)
+    GOALS:      "homepage-goals"      // { memorization: {...} } (hifz goal; khatm goals live in the khatm session)
   };
 
   function read(key, fallback = null) {
@@ -559,9 +559,9 @@ const Store = (() => {
      A goal only frames the existing trackers — it never writes
      progress itself. Shape:
        { mode: "deadline" | "open",
-         target,            // ayahs to memorize / pages to read
+         target,            // ayahs to memorize
          days,             // deadline mode: allowed number of days
-         daily,            // open mode: chosen pages or ayahs per day
+         daily,            // open mode: chosen ayahs per day
          startedAt,        // ISO date-time
          startDay }        // YYYY-MM-DD
      Khatm goals are NOT stored here: an active khatm session with
@@ -573,7 +573,7 @@ const Store = (() => {
   }
 
   function setGoal(type, config = {}) {
-    if (type !== "memorization" && type !== "reading") return null;
+    if (type !== "memorization") return null;
 
     const mode = config.mode === "open" ? "open" : "deadline";
     const target = Math.floor(Number(config.target));
