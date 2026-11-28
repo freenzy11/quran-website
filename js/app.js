@@ -1,15 +1,28 @@
 /* ============================================================
    app.js — Home page controller.
 
-   Renders the welcome section, the Continue Reading block,
-   and the progress overview. Every number shown here comes
-   from the storage layer (Store). When there is no stored
-   data, the UI shows honest empty states — never fabricated
-   reading or memorization data.
+   Renders the welcome section, Continue Reading, the progress
+   dashboard (tiles, week chart, milestones), the Hifz / Khatm
+   goal cards, Bookmarks and the closing Daily Ayah panel.
+   Every number shown here comes from the storage layer (Store).
+   When there is no stored data, the UI shows honest empty
+   states — never fabricated reading or memorization data.
    ============================================================ */
 
 (function () {
   "use strict";
+
+  /* --- Helpers ------------------------------------------------- */
+
+  function escapeHTML(value) {
+    const div = document.createElement("div");
+    div.textContent = String(value);
+    return div.innerHTML;
+  }
+
+  function fmt(value) {
+    return Number(value).toLocaleString("en-US");
+  }
 
   /* --- Opening: greeting and dates --------------------------- */
 
@@ -54,7 +67,6 @@
     if (hijri) {
       const text = formatHijri(now);
       hijri.textContent = text;
-      /* Hide the separator when Hijri is unavailable */
       const separator = document.querySelector(".date-sep");
       if (!text) {
         hijri.hidden = true;
@@ -64,12 +76,6 @@
   }
 
   /* --- Continue reading -------------------------------------- */
-
-  function escapeHTML(value) {
-    const div = document.createElement("div");
-    div.textContent = String(value);
-    return div.innerHTML;
-  }
 
   function renderContinueReading() {
     const body = document.getElementById("continue-body");
@@ -95,8 +101,6 @@
     if (position.juz) meta.push(`Juz ${Number(position.juz)}`);
     if (meta.length === 0) meta.push(`Surah ${surah.n}`);
 
-    /* Reading happens in Read mode: a page link when we have one,
-       otherwise the surah/ayah position resolved to its page. */
     const resumeHref =
       `pages/quran.html?mode=read&page=${Number(position.page) || 1}` +
       (!position.page && position.ayah ? `&surah=${surah.n}&ayah=${Number(position.ayah)}` : "");
@@ -133,114 +137,190 @@
     section.hidden = !items;
   }
 
-  function renderSurahCounts() {
-    const done = Object.keys(Store.getMemorizedSurahMap()).length;
-    const el = document.getElementById("hint-memorized");
-    if (el) el.textContent = `of ${TOTAL_AYAHS.toLocaleString("en-US")} ayahs. Surahs: ${done} done, ${114 - done} left.`;
+  /* --- Activity: streak ---------------------------------------- */
+
+  /* Days with any recorded activity: ayahs viewed in the reader
+     or khatm pages marked. Nothing is invented — a day counts
+     only when one of the trackers has a real record for it. */
+  function activeDaysSet() {
+    const days = new Set();
+    const log = Store.getReadingLog();
+    Object.keys(log).forEach((key) => {
+      if (Number(log[key]) > 0) days.add(key);
+    });
+    Store.getKhatmSessions().forEach((session) => {
+      Object.values(session.read || {}).forEach((date) => {
+        if (date) days.add(String(date).slice(0, 10));
+      });
+    });
+    return days;
   }
 
-  /* --- Progress overview -------------------------------------- */
-
-  function setStat(id, value) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = value;
-  }
-
-  function setHint(id, value) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = value;
-  }
-
-  function setBar(id, percent) {
-    const el = document.getElementById(id);
-    if (el) el.style.width = `${Math.max(0, Math.min(100, percent))}%`;
-  }
-
-  function renderMemorization() {
-    const memorized = Store.countMemorizedAyahs();
-    const percent = TOTAL_AYAHS ? (memorized / TOTAL_AYAHS) * 100 : 0;
-
-    setStat("stat-memorized", memorized.toLocaleString("en-US"));
-    setBar("bar-memorized", percent);
-    setHint(
-      "hint-memorized",
-      `${percent < 0.1 && memorized > 0 ? "<0.1" : Math.round(percent * 10) / 10}% of ${TOTAL_AYAHS.toLocaleString("en-US")} ayahs`
-    );
-  }
-
-  function renderKhatm() {
-    const khatm = Store.getActiveKhatm();
-
-    const block = document.getElementById("khatm-block");
-    if (!khatm) {
-      if (block) block.hidden = true;
-      return;
+  function computeStreak() {
+    const days = activeDaysSet();
+    if (days.size === 0) return 0;
+    const cursor = new Date();
+    /* Today without activity yet does not break the streak. */
+    if (!days.has(Store.todayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (days.has(Store.todayKey(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
     }
-    if (block) block.hidden = false;
-
-    const read = Store.khatmPagesRead(khatm);
-    const total = Store.TOTAL_PAGES;
-    const percent = (read / total) * 100;
-    const remaining = Math.max(0, total - read);
-    const paused = Boolean(khatm.pausedAt);
-
-    setStat("stat-khatm", `${Math.round(percent * 10) / 10}%`);
-    setBar("bar-khatm", percent);
-    setHint("hint-khatm", paused
-      ? `Paused — ${read} of ${total} pages marked read`
-      : `${read} of ${total} pages marked read · ${remaining} to go`);
+    return streak;
   }
 
-  function renderDailyGoal() {
-    const goal = Number(Store.getPreferences().dailyGoalAyahs) || 40;
+  /* --- Progress dashboard: tiles ------------------------------- */
+
+  function tileHTML(num, label, percent, hint) {
+    const width = Math.max(0, Math.min(100, percent));
+    return `
+      <div class="progress-tile">
+        <span class="tile-num">${num}</span>
+        <span class="tile-label">${label}</span>
+        <div class="progress-bar"><span class="progress-fill" style="width:${width}%"></span></div>
+        <span class="tile-hint">${hint}</span>
+      </div>`;
+  }
+
+  function renderProgressTiles() {
+    const wrap = document.getElementById("progress-tiles");
+    if (!wrap) return;
+
+    /* Memorized */
+    const memorized = Store.countMemorizedAyahs();
+    const memPct = (memorized / Store.TOTAL_AYAHS) * 100;
+    const surahsDone = Object.keys(Store.getMemorizedSurahMap()).length;
+    const memPctText = memPct < 0.1 && memorized > 0 ? "<0.1" : String(Math.round(memPct * 10) / 10);
+
+    /* Khatm */
+    const khatm = Store.getActiveKhatm();
+    let khatmNum = "—";
+    let khatmPct = 0;
+    let khatmHint = "Not started — open the reader and begin";
+    if (khatm) {
+      const read = Store.khatmPagesRead(khatm);
+      khatmPct = (read / Store.TOTAL_PAGES) * 100;
+      khatmNum = `${Math.round(khatmPct * 10) / 10}%`;
+      khatmHint = khatm.pausedAt
+        ? `Paused — ${fmt(read)} of ${Store.TOTAL_PAGES} pages`
+        : `${fmt(read)} of ${Store.TOTAL_PAGES} pages marked read`;
+    }
+
+    /* Today */
+    const dailyGoal = Number(Store.getPreferences().dailyGoalAyahs) || 40;
     const today = Store.ayahsViewedOn(Store.todayKey());
 
-    setStat("stat-today", `${today.toLocaleString("en-US")} / ${goal.toLocaleString("en-US")}`);
-    setBar("bar-today", (today / goal) * 100);
-    setHint(
-      "hint-today",
-      today >= goal
-        ? "Daily goal reached — well done"
-        : `Ayahs viewed today in the Reader — adjust the goal in Settings`
-    );
+    /* Streak */
+    const streak = computeStreak();
+    const STREAK_MARKS = [7, 30, 90, 365];
+    const nextStreakMark = STREAK_MARKS.find((m) => m > streak);
+    const streakPct = nextStreakMark ? (streak / nextStreakMark) * 100 : 100;
+    const streakHint = streak === 0
+      ? "Any activity today starts a new streak"
+      : nextStreakMark
+        ? `${fmt(streak)} in a row — ${nextStreakMark - streak} to the ${nextStreakMark}-day mark`
+        : `${fmt(streak)} days in a row — remarkable`;
+
+    wrap.innerHTML = [
+      tileHTML(fmt(memorized), "Ayahs memorized", memPct,
+        `${memPctText}% of ${fmt(Store.TOTAL_AYAHS)} · ${surahsDone} surah${surahsDone === 1 ? "" : "s"} complete`),
+      tileHTML(khatmNum, "Khatm", khatmPct, khatmHint),
+      tileHTML(`${fmt(today)} / ${fmt(dailyGoal)}`, "Today’s ayahs", (today / dailyGoal) * 100,
+        today >= dailyGoal
+          ? "Daily goal reached — well done"
+          : "Viewed in the reader · adjust in Settings"),
+      tileHTML(fmt(streak), "Day streak", streakPct, streakHint)
+    ].join("");
   }
 
-  /* --- Daily ayah ---------------------------------------------- */
+  /* --- Progress dashboard: week chart --------------------------- */
 
-  function renderDailyAyah() {
-    const body = document.getElementById("daily-ayah-body");
-    if (!body) return;
-    if (typeof DailyAyah === "undefined" || !DailyAyah.getDailyAyah) return;
+  function renderWeekChart() {
+    const el = document.getElementById("week-chart");
+    if (!el) return;
 
-    const ayah = DailyAyah.getDailyAyah();
+    const log = Store.getReadingLog();
+    const days = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = Store.todayKey(d);
+      days.push({
+        label: "SMTWTFS"[d.getDay()],
+        count: Number(log[key]) || 0,
+        today: i === 0
+      });
+    }
+    const max = Math.max(1, ...days.map((d) => d.count));
 
-    body.innerHTML = `
-      <figure class="ayah-figure">
-        <blockquote class="ayah-quote">
-          <p class="ayah-arabic" lang="ar" dir="rtl" translate="no">${escapeHTML(ayah.arabic)}</p>
-          <p class="ayah-translation">${escapeHTML(ayah.translation)}</p>
-        </blockquote>
-        <figcaption class="ayah-ref">Qur’an · ${escapeHTML(ayah.surah)} ${escapeHTML(ayah.reference)}</figcaption>
-      </figure>`;
+    el.innerHTML = days.map((d) => `
+      <div class="week-col${d.today ? " is-today" : ""}">
+        <span class="week-count">${d.count || ""}</span>
+        <span class="week-bar-track"><span class="week-bar" style="height:${Math.max(d.count ? 4 : 2, Math.round((d.count / max) * 100))}%"></span></span>
+        <span class="week-day">${d.label}</span>
+      </div>`).join("");
   }
 
-  /* --- Goals (memorization, khatm, reading) --------------------
-     Each row shows the honest progress from the storage layer:
-       memorization — ayahs marked memorized,
-       khatm         — pages marked read in the active session,
-       reading       — pages reached via ayahs read in Read mode.
-     A goal is either limited (deadline in N days) or open-ended
-     (no deadline, a chosen daily pace). Editing happens inline;
-     every action re-renders the whole section from the Store. */
+  /* --- Progress dashboard: milestones --------------------------- */
+
+  const HIFZ_MILESTONES = [10, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 6236];
+  const KHATM_MARKS = [151, 302, 453, 604];   // 25% / 50% / 75% / 100% of the mushaf
+
+  function renderMilestones() {
+    const list = document.getElementById("milestone-list");
+    if (!list) return;
+    const items = [];
+
+    /* Hifz */
+    const memorized = Store.countMemorizedAyahs();
+    const nextHifz = HIFZ_MILESTONES.find((m) => m > memorized);
+    items.push(nextHifz
+      ? { label: "Hifz", text: `${fmt(nextHifz)} ayahs memorized — ${fmt(nextHifz - memorized)} to go` }
+      : { label: "Hifz", text: "Every ayah of the Qur’an memorized", done: true });
+
+    /* Khatm */
+    const khatm = Store.getActiveKhatm();
+    if (khatm) {
+      const read = Store.khatmPagesRead(khatm);
+      const nextMark = KHATM_MARKS.find((q) => q > read);
+      items.push(nextMark
+        ? { label: "Khatm", text: `${Math.round((nextMark / Store.TOTAL_PAGES) * 100)}% complete — ${fmt(nextMark - read)} pages to go` }
+        : { label: "Khatm", text: "Full khatm complete — masha’Allah", done: true });
+    } else {
+      items.push({ label: "Khatm", text: "Start a khatm in the reader to unlock page milestones" });
+    }
+
+    /* Streak */
+    const streak = computeStreak();
+    const STREAK_MARKS = [7, 30, 90, 365];
+    const nextMark = STREAK_MARKS.find((m) => m > streak);
+    items.push(nextMark
+      ? { label: "Streak", text: `${nextMark} days in a row — ${nextMark - streak} to go` }
+      : { label: "Streak", text: `${fmt(streak)}-day streak — keep it alive`, done: true });
+
+    list.innerHTML = items.map((item) => `
+      <li class="milestone${item.done ? " is-done" : ""}">
+        <span class="milestone-dot" aria-hidden="true"></span>
+        <span class="milestone-text"><strong>${item.label}</strong> · ${escapeHTML(item.text)}</span>
+      </li>`).join("");
+  }
+
+  /* --- Goals: Hifz and Khatm ------------------------------------
+     Two goal cards, each with a progress ring, status chips and
+     an honest pace read-out. A goal is either limited (deadline
+     in N days) or open-ended (no deadline, a chosen daily pace).
+     Editing happens inline; every action re-renders from the
+     Store. Khatm goals live in the active khatm session. */
 
   const GOAL_TYPES = [
     {
       key: "memorization",
-      label: "Memorization",
+      label: "Hifz",
       unit: "ayahs",
       done: () => Store.countMemorizedAyahs(),
-      action: "pages/statistics.html",
-      actionLabel: "Track ayahs"
+      action: "pages/quran.html?mode=memorize",
+      actionLabel: "Memorize now"
     },
     {
       key: "khatm",
@@ -252,20 +332,11 @@
       },
       action: "pages/quran.html?mode=read",
       actionLabel: "Mark pages"
-    },
-    {
-      key: "reading",
-      label: "Reading",
-      unit: "pages",
-      done: () => Store.countReadPages(),
-      action: "pages/quran.html?mode=read",
-      actionLabel: "Read now"
     }
   ];
 
   const DAY_PRESETS = [7, 30, 60, 90, 180, 365];
 
-  /* Editor state: which type is open, and the mode picked in it. */
   const goalEditor = { type: null, mode: "deadline" };
 
   function daysSince(dateKey) {
@@ -298,32 +369,98 @@
       type === "khatm"
         ? khatmGoalView()
         : Store.getGoal(type);
-    if (!goal) return { def, done, goal: null };
+    if (!goal) return { def, done, goal: null, percent: 0 };
 
     const total = Number(goal.target) || Store.TOTAL_AYAHS;
     const percent = total ? Math.min(100, (done / total) * 100) : 0;
+    const remaining = Math.max(0, total - done);
     let deadline = null;
 
     if (goal.mode === "deadline" && goal.days) {
       const elapsed = daysSince(goal.startDay);
       const left = Math.max(0, goal.days - elapsed);
-      const remaining = Math.max(0, total - done);
       deadline = {
+        elapsed,
         left,
         needed: left > 0 ? Math.ceil(remaining / left) : remaining === 0 ? 0 : null
       };
     }
 
-    return { def, done, goal, total, percent, deadline };
+    /* On-track check: compare the real pace against the promised
+       pace, with a small grace margin so one quiet day is not a
+       red flag. */
+    let onTrack = true;
+    if (remaining > 0) {
+      if (goal.mode === "deadline" && deadline) {
+        const expected = total * (deadline.elapsed / goal.days);
+        onTrack = deadline.elapsed === 0 || done >= expected * 0.9;
+      } else if (goal.mode === "open" && goal.daily) {
+        const elapsedDays = Math.max(1, daysSince(goal.startDay));
+        onTrack = (done / elapsedDays) >= goal.daily * 0.9;
+      }
+    }
+
+    /* Estimated pace to finish */
+    let pace = null;
+    if (remaining === 0) pace = 0;
+    else if (goal.mode === "deadline" && deadline && deadline.left > 0 && deadline.needed) pace = deadline.needed;
+    else if (goal.mode === "open" && goal.daily) pace = goal.daily;
+
+    return { def, done, goal, total, percent, deadline, onTrack, remaining, pace };
   }
 
-  function goalDeadlineText(goal, deadline, unit) {
-    if (goal.mode === "open") return "Open-ended — no deadline";
-    if (!deadline) return "Deadline set";
-    if (deadline.left === 0) return "Final day — deadline is today";
-    return `${deadline.left} day${deadline.left === 1 ? "" : "s"} left${
-      deadline.needed === null ? "" : ` · ${deadline.needed} ${unit}/day needed`
-    }`;
+  function ringSVG(percent, aria) {
+    const r = 30;
+    const c = 2 * Math.PI * r;
+    const offset = c * (1 - Math.max(0, Math.min(1, percent / 100)));
+    return `
+      <svg class="goal-ring" viewBox="0 0 76 76" role="img" aria-label="${escapeHTML(aria)}">
+        <circle class="ring-track" cx="38" cy="38" r="${r}"></circle>
+        <circle class="ring-fill" cx="38" cy="38" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+        <text class="ring-text" x="38" y="43" text-anchor="middle">${Math.round(percent)}%</text>
+      </svg>`;
+  }
+
+  function goalChipHTML(state) {
+    const { goal, done, total, deadline, onTrack } = state;
+    if (!goal) return "";
+    if (done >= total) return `<span class="goal-chip ok">Complete</span>`;
+    if (goal.mode === "deadline" && deadline && deadline.left === 0) {
+      return `<span class="goal-chip warn">Final day</span>`;
+    }
+    return `<span class="goal-chip ${onTrack ? "ok" : "warn"}">${onTrack ? "On track" : "Behind pace"}</span>`;
+  }
+
+  function goalMetaHTML(def, state) {
+    const { goal, done, total, deadline } = state;
+    if (!goal) return `${fmt(done)} ${def.unit} on record`;
+    let text = `${fmt(done)} of ${fmt(total)} ${def.unit}`;
+    if (goal.mode === "deadline" && deadline) {
+      text += ` · ${deadline.left} day${deadline.left === 1 ? "" : "s"} left`;
+      if (deadline.needed !== null && done < total) text += ` · ${deadline.needed} ${def.unit}/day needed`;
+    } else if (goal.mode === "open" && goal.daily && done < total) {
+      text += ` · ${goal.daily} ${def.unit}/day pace`;
+    }
+    return text;
+  }
+
+  function goalSubHTML(def, state) {
+    const { goal, remaining, pace, done, total } = state;
+    if (!goal) {
+      return def.key === "khatm"
+        ? "Start a khatm to track all 604 pages, with or without a deadline."
+        : "Choose how many ayahs to complete and by when.";
+    }
+    if (done >= total) return "Goal reached — masha’Allah. Set a new one whenever you are ready.";
+    if (!pace) return null;
+    const days = Math.ceil(remaining / pace);
+    const eta = new Date();
+    eta.setDate(eta.getDate() + days);
+    let etaText = "";
+    try {
+      etaText = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(eta);
+    } catch (err) { etaText = ""; }
+    return `About ${fmt(days)} day${days === 1 ? "" : "s"} to go at ${fmt(pace)} ${def.unit}/day · finish around ${etaText}`;
   }
 
   function renderGoals() {
@@ -331,37 +468,30 @@
     if (!body) return;
 
     body.innerHTML = GOAL_TYPES.map((def) => {
-      const { done, goal, total, percent, deadline } = goalProgress(def.key);
+      const state = goalProgress(def.key);
       const editing = goalEditor.type === def.key;
-
-      const metaBits = [];
-      if (goal) {
-        metaBits.push(`${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} ${def.unit}`);
-        metaBits.push(goalDeadlineText(goal, deadline, def.unit));
-      } else {
-        metaBits.push(`No goal yet · ${done.toLocaleString("en-US")} ${def.unit} on record`);
-      }
+      const hasGoal = Boolean(state.goal);
 
       return `
-        <div class="goal-block" data-goal="${def.key}">
-          <div class="goal-row">
-            <div class="goal-name-wrap">
-              <span class="goal-name">${def.label}</span>
-              ${goal ? `<span class="goal-mode">${goal.mode === "deadline" ? "Deadline" : "Open-ended"}</span>` : ""}
+        <div class="goal-card${editing ? " is-editing" : ""}" data-goal="${def.key}">
+          <div class="goal-card-main">
+            ${ringSVG(state.percent, `${def.label}: ${Math.round(state.percent)}% complete`)}
+            <div class="goal-card-info">
+              <div class="goal-card-head">
+                <span class="goal-card-title">${def.label}</span>
+                ${hasGoal ? `<span class="goal-chip mode">${state.goal.mode === "deadline" ? "Deadline" : "Open-ended"}</span>` : ""}
+                ${goalChipHTML(state)}
+              </div>
+              <p class="goal-card-meta">${goalMetaHTML(def, state)}</p>
+              ${goalSubHTML(def, state) ? `<p class="goal-card-sub">${goalSubHTML(def, state)}</p>` : ""}
             </div>
-            <div class="goal-progress">
-              <div class="progress-bar"><span class="progress-fill" style="width:${goal ? percent : 0}%"></span></div>
-              <p class="goal-meta">${metaBits.join(" · ")}</p>
-            </div>
-            <div class="goal-actions">
+            <div class="goal-card-actions">
               <a class="goal-link" href="${def.action}">${def.actionLabel}→</a>
-              ${goal
-                ? `<button type="button" class="goal-edit" data-goal-edit="${def.key}">${editing ? "Close" : "Adjust"}</button>`
-                : `<button type="button" class="goal-edit" data-goal-edit="${def.key}">${editing ? "Close" : "Set goal"}</button>`}
-              ${goal ? `<button type="button" class="goal-remove" data-goal-remove="${def.key}">Remove</button>` : ""}
+              <button type="button" class="goal-edit" data-goal-edit="${def.key}">${editing ? "Close" : hasGoal ? "Adjust" : "Set goal"}</button>
+              ${hasGoal ? `<button type="button" class="goal-remove" data-goal-remove="${def.key}">Remove</button>` : ""}
             </div>
           </div>
-          ${editing ? renderGoalForm(def, goal) : ""}
+          ${editing ? renderGoalForm(def, state.goal) : ""}
         </div>`;
     }).join("");
   }
@@ -409,7 +539,7 @@
         ${paceHint}
         ${isKhatm && khatmActive ? `<p class="goal-form-hint">An active khatm already has progress — its deadline is updated, marks are kept.</p>` : ""}
         <div class="goal-form-actions">
-          <button type="submit" class="btn-quiet goal-save">Save goal</button>
+          <button type="submit" class="btn-quiet goal-save">${isKhatm && !khatmActive ? "Start khatm" : "Save goal"}</button>
           <button type="button" class="btn-quiet btn-danger goal-cancel">Cancel</button>
         </div>
       </form>`;
@@ -509,28 +639,108 @@
     }
 
     goalEditor.type = null;
-    renderGoals();
-    renderMemorization();
-    renderKhatm();
+    renderAll();
+  }
+
+  /* --- Daily ayah — closing panel -------------------------------- */
+
+  function renderDailyAyah() {
+    const body = document.getElementById("daily-ayah-body");
+    if (!body) return;
+    if (typeof DailyAyah === "undefined" || !DailyAyah.getDailyAyah) return;
+
+    const ayah = DailyAyah.getDailyAyah();
+
+    const dateEl = document.getElementById("daily-ayah-date");
+    if (dateEl) {
+      try {
+        dateEl.textContent = new Intl.DateTimeFormat("en-GB", {
+          day: "numeric", month: "long", year: "numeric"
+        }).format(new Date());
+      } catch (err) { dateEl.textContent = ""; }
+    }
+
+    /* Deep link into the reader when the reference allows it. */
+    const surahMatch = String(ayah.reference || "").match(/^(\d+)/);
+    const ayahMatch = String(ayah.reference || "").match(/:(\d+)/);
+    const surahNum = surahMatch ? Number(surahMatch[1]) : null;
+    const ayahNum = ayahMatch ? Number(ayahMatch[1]) : null;
+    const contextHref = surahNum
+      ? `pages/quran.html?surah=${surahNum}${ayahNum ? `&ayah=${ayahNum}` : ""}`
+      : "pages/quran.html";
+
+    body.innerHTML = `
+      <figure class="ayah-figure">
+        <svg class="ayah-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <g fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="5.2" y="5.2" width="13.6" height="13.6"/>
+            <rect x="5.2" y="5.2" width="13.6" height="13.6" transform="rotate(45 12 12)"/>
+          </g>
+          <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+        </svg>
+        <blockquote class="ayah-quote">
+          <p class="ayah-arabic" lang="ar" dir="rtl" translate="no">${escapeHTML(ayah.arabic)}</p>
+          <p class="ayah-translation">${escapeHTML(ayah.translation)}</p>
+        </blockquote>
+        <figcaption class="ayah-ref">Qur’an · ${escapeHTML(ayah.surah)} ${escapeHTML(ayah.reference)}</figcaption>
+        <div class="ayah-actions">
+          <a class="goal-link" href="${contextHref}">Read in context→</a>
+          <button type="button" class="goal-link" data-ayah-copy>Copy</button>
+        </div>
+      </figure>`;
+  }
+
+  function handleAyahCopy(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest("[data-ayah-copy]");
+    if (!button || typeof DailyAyah === "undefined") return;
+
+    const ayah = DailyAyah.getDailyAyah();
+    const text = `${ayah.arabic}\n\n“${ayah.translation}”\n— Qur’an · ${ayah.surah} ${ayah.reference}`;
+
+    const markCopied = () => {
+      button.textContent = "Copied";
+      window.setTimeout(() => { button.textContent = "Copy"; }, 1800);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markCopied, markCopied);
+    } else {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy"); } catch (err) { /* ignore */ }
+      document.body.removeChild(area);
+      markCopied();
+    }
   }
 
   /* --- Init ---------------------------------------------------- */
 
+  function renderAll() {
+    renderGoals();
+    renderProgressTiles();
+    renderWeekChart();
+    renderMilestones();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     renderOpening();
     renderContinueReading();
-    renderDailyAyah();
     renderBookmarks();
-    renderGoals();
-    renderMemorization();
-    renderSurahCounts();
-    renderKhatm();
-    renderDailyGoal();
+    renderAll();
+    renderDailyAyah();
 
     const goalsBody = document.getElementById("goals-body");
     if (goalsBody) {
       goalsBody.addEventListener("click", handleGoalClick);
       goalsBody.addEventListener("submit", handleGoalSubmit);
     }
+    document.addEventListener("click", handleAyahCopy);
   });
 })();
