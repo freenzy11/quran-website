@@ -272,8 +272,23 @@ button {
 
 /* --- Opening (welcome) --- */
 .opening {
+  position: relative;
   padding: 88px 0 76px;
   text-align: center;
+}
+
+/* A soft gold glow behind the greeting — subtle, printable,
+   and it keeps the paper palette intact. */
+.opening::before {
+  content: "";
+  position: absolute;
+  top: -50px;
+  left: 0;
+  right: 0;
+  height: 360px;
+  background: radial-gradient(ellipse 55% 90% at 50% 0%, rgba(201, 162, 77, 0.10), transparent 72%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .opening-star {
