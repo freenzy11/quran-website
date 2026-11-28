@@ -270,43 +270,168 @@
 }
 .inline-msg strong { color: var(--text); font-weight: 500; }
 
-/* --- Daily ayah (home page) ------------------------------------ */
+/* ============================================================
+   HOME — progress dashboard
+   ============================================================ */
 
-.daily-ayah {
-  border-top: 1px solid var(--border);
-  padding: 60px 0 64px;
+.progress-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 34px;
 }
 
-.ayah-figure { margin: 34px 0 0; }
-
-.ayah-quote { margin: 0; }
-
-.ayah-arabic {
-  font-family: var(--font-arabic);
-  font-size: 34px;
-  line-height: 2;
-  color: var(--text);
-  text-align: center;
+.progress-tile {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px 24px 20px;
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+.progress-tile:hover {
+  box-shadow: 0 12px 30px rgba(26, 26, 26, 0.06);
+  transform: translateY(-2px);
 }
 
-.ayah-translation {
-  margin-top: 22px;
-  font-size: 16px;
+.tile-num {
+  display: block;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-label {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.tile-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--text-soft);
-  max-width: 58ch;
-  text-align: center;
 }
 
-.ayah-ref {
-  margin-top: 20px;
-  font-size: 13px;
+.progress-tile .progress-bar {
+  margin-top: 16px;
+  height: 3px;
+  max-width: none;
+}
+
+.progress-sub {
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--gold-deep);
-  text-align: center;
+  color: var(--text-soft);
 }
 
-/* --- Goals (home page) ----------------------------------------- */
+.progress-extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 44px;
+}
+
+/* Week chart */
+
+.week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 12px;
+  align-items: end;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 20px 18px;
+  margin-top: 16px;
+}
+
+.week-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.week-count {
+  height: 15px;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 30px;
+  height: 68px;
+  background: var(--highlight);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.week-bar {
+  display: block;
+  width: 100%;
+  background: var(--gold);
+  border-radius: 8px;
+  transition: height 0.6s ease;
+}
+
+.week-day {
+  font-size: 11px;
+  color: var(--text-soft);
+}
+
+.week-col.is-today .week-bar { background: var(--gold-deep); }
+.week-col.is-today .week-day { color: var(--gold-deep); font-weight: 500; }
+.week-col.is-today .week-count { color: var(--text); }
+
+/* Milestones */
+
+.milestone-list {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 6px 22px;
+  margin-top: 16px;
+}
+
+.milestone {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+.milestone:last-child { border-bottom: 0; }
+
+.milestone-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: transparent;
+}
+
+.milestone.is-done .milestone-dot { background: var(--gold); }
+.milestone-text strong { color: var(--text); font-weight: 500; }
+.milestone.is-done .milestone-text { color: var(--gold-deep); }
+
+/* ============================================================
+   HOME — goal cards (Hifz, Khatm)
+   ============================================================ */
 
 .goals {
   border-top: 1px solid var(--border);
@@ -325,84 +450,141 @@
   max-width: 72ch;
 }
 
-.goal-block {
-  border-top: 1px solid var(--border);
-  margin-top: 34px;
+.goal-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 26px 28px;
+  margin-top: 20px;
+  transition: box-shadow 0.25s ease;
 }
+.goal-card:hover,
+.goal-card.is-editing { box-shadow: 0 12px 32px rgba(26, 26, 26, 0.07); }
 
-.goal-row {
-  display: grid;
-  grid-template-columns: 180px 1fr auto;
-  align-items: start;
-  gap: 32px;
-  padding: 30px 0;
-}
-
-.goal-name-wrap {
+.goal-card-main {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 26px;
+}
+
+.goal-ring {
+  flex: none;
+  width: 78px;
+  height: 78px;
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--highlight);
+  stroke-width: 6;
+}
+
+.ring-fill {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 0.8s ease;
+}
+
+.ring-text {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  fill: var(--text);
+}
+
+.goal-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.goal-name {
+.goal-card-title {
   font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
-.goal-mode {
+.goal-chip {
   font-size: 11px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--gold-deep);
-  border: 1px solid var(--gold);
   border-radius: 999px;
-  padding: 3px 10px;
-}
-
-.goal-progress { min-width: 0; }
-
-.goal-meta {
-  margin-top: 12px;
-  font-size: 14px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
   color: var(--text-soft);
+  white-space: nowrap;
+}
+.goal-chip.mode {
+  color: var(--gold-deep);
+  border-color: var(--gold);
+  background: var(--highlight);
+}
+.goal-chip.ok {
+  color: #2E6B46;
+  border-color: #BFDCc9;
+  background: #EEF6F0;
+}
+.goal-chip.warn {
+  color: #8A3B2E;
+  border-color: #E3C3BC;
+  background: #F9EFEC;
 }
 
-.goal-actions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
+.goal-card-meta {
+  margin-top: 9px;
+  font-size: 14.5px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
-.goal-link {
+.goal-card-sub {
+  margin-top: 5px;
   font-size: 13px;
   color: var(--text-soft);
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 2px;
-  transition: color 0.2s ease, border-color 0.2s ease;
 }
-.goal-link:hover { color: var(--gold-deep); border-color: var(--gold-deep); }
 
+.goal-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.goal-link,
 .goal-edit,
 .goal-remove {
   font-size: 13px;
   color: var(--text-soft);
   border-bottom: 1px solid var(--border);
   padding-bottom: 2px;
+  white-space: nowrap;
   transition: color 0.2s ease, border-color 0.2s ease;
 }
+.goal-link:hover { color: var(--gold-deep); border-color: var(--gold-deep); }
 .goal-edit:hover { color: var(--text); border-color: var(--text); }
 .goal-remove:hover { color: #8a3b2e; border-color: #8a3b2e; }
 
-/* --- Goal form (inline editor) ---------------------------------- */
+/* --- Goal form (inline editor, inside the card) ----------------- */
 
 .goal-form {
   display: flex;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 6px 0 30px;
+  margin-top: 22px;
+  padding: 20px 0 4px;
+  border-top: 1px dashed var(--border);
 }
 
 .goal-field-label {
@@ -477,26 +659,111 @@
 
 .goal-form-actions .btn-quiet { min-height: 40px; padding: 8px 18px; font-size: 13.5px; }
 
-/* --- Goals + daily ayah on small screens ------------------------ */
+/* ============================================================
+   HOME — daily ayah (closing section)
+   ============================================================ */
+
+.daily-ayah {
+  border-top: 1px solid var(--border);
+  padding: 60px 0 96px;
+}
+
+.daily-ayah-date {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.ayah-figure {
+  position: relative;
+  overflow: hidden;
+  margin: 30px 0 0;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 46px 32px 38px;
+  text-align: center;
+}
+
+.ayah-figure::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 3px;
+  background: var(--gold);
+  border-radius: 0 0 3px 3px;
+}
+
+.ayah-star {
+  width: 22px;
+  height: 22px;
+  color: var(--gold);
+  margin: 0 auto 20px;
+}
+
+.ayah-quote { margin: 0; }
+
+.ayah-arabic {
+  font-family: var(--font-arabic);
+  font-size: 34px;
+  line-height: 2;
+  color: var(--text);
+  text-align: center;
+}
+
+.ayah-translation {
+  margin-top: 22px;
+  font-size: 16px;
+  color: var(--text-soft);
+  max-width: 58ch;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.ayah-ref {
+  margin-top: 20px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+  text-align: center;
+}
+
+.ayah-actions {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+/* --- Home sections on small screens ----------------------------- */
+
+@media (max-width: 1024px) {
+  .progress-tiles { grid-template-columns: repeat(2, 1fr); }
+  .progress-extra { grid-template-columns: 1fr; }
+}
 
 @media (max-width: 860px) {
-  .goal-row {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 26px 0;
-  }
-  .goal-actions { margin-top: 2px; }
-  .ayah-arabic { font-size: 28px; }
+  .goal-card-main { flex-wrap: wrap; }
+  .goal-card-actions { justify-content: flex-start; width: 100%; }
   .goals-lede { margin-top: 20px; }
+  .ayah-arabic { font-size: 28px; }
 }
 
 @media (max-width: 560px) {
-  .daily-ayah { padding: 48px 0 52px; }
-  .goals { padding: 48px 0 52px; }
-  .goal-block { margin-top: 26px; }
-  .goal-name { font-size: 18px; }
-  .ayah-arabic { font-size: 25px; }
-  .ayah-translation { font-size: 15px; }
+  .progress-tiles { grid-template-columns: 1fr; gap: 14px; }
+  .progress-extra { margin-top: 32px; }
+  .week-chart { gap: 8px; padding: 18px 12px 14px; }
+  .goal-card { padding: 20px; }
+  .goal-ring { width: 64px; height: 64px; }
   .goal-form { gap: 10px; }
   .goal-mode-btn { padding: 9px 14px; font-size: 12.5px; }
+  .daily-ayah { padding: 48px 0 72px; }
+  .goals { padding: 48px 0 52px; }
+  .ayah-figure { padding: 36px 20px 30px; }
+  .ayah-arabic { font-size: 25px; }
+  .ayah-translation { font-size: 15px; }
 }
